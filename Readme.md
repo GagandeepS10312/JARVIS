@@ -1,350 +1,180 @@
-![Jarvis](www/assests/images/jarvis.ico)
+# J.A.R.V.I.S. — Personal Desktop & Operating System Assistant
 
-# JARVIS — Your Personal Voice Assistant (Python + Web UI)
+Major Project (UPES) · Mentor: Dr. Amar Jindal
+GaganDeep Singh · Parul Padhee · Rashi Raj · Sulabh Gupta
 
-> A full working Jarvis built with a Python backend and a modern HTML/CSS/JS frontend. The UI can be hosted on Vercel while the brain runs locally. Clean architecture, easy to extend, and beginner‑friendly to advanced.
-> **Author:** Ayush Kumar Rai (aka *Future Lelouch*)
+A voice/text desktop assistant for macOS that unlocks with your face, understands commands
+with a semantic router, controls the OS (apps, files, shell, WhatsApp, Android via ADB),
+reads your Safari mail, builds code projects and Word/PowerPoint documents, and keeps
+working offline.
 
-![Front](docs/1.png)
-
-<p align="center">
-  <a href="https://www.python.org/"><img alt="Python" src="https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white"></a>
-  <a href="https://developer.mozilla.org/docs/Web/HTML"><img alt="HTML5" src="https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white"></a>
-  <a href="https://developer.mozilla.org/docs/Web/CSS"><img alt="CSS3" src="https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white"></a>
-  <a href="https://developer.mozilla.org/docs/Web/JavaScript"><img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?logo=javascript&logoColor=black"></a>
-  <a href="https://getbootstrap.com/"><img alt="Bootstrap" src="https://img.shields.io/badge/Bootstrap-5-7952B3?logo=bootstrap&logoColor=white"></a>
-  <a href="https://vercel.com/"><img alt="Vercel" src="https://img.shields.io/badge/Deployed%20UI-Vercel-000000?logo=vercel&logoColor=white"></a>
-  <a href="https://www.sqlite.org/"><img alt="SQLite" src="https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white"></a>
-  <a href="https://github.com/ChrisKnott/Eel"><img alt="Eel" src="https://img.shields.io/badge/Desktop%20Bridge-Eel-5A5A5A"></a>
-</p>
-
-<p align="center">
-  <a href="https://jarvis-eight-pi.vercel.app/">🔗 Live UI (Vercel)</a> ·
-  <a href="#features">Features</a> ·
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#project-structure">Structure</a> ·
-  <a href="#configuration">Config</a> ·
-  <a href="#troubleshooting">Troubleshooting</a>
-</p>
+```
+Mic / Webcam → Haar + LBPH face gate (+ blink check) → Eel UI → Semantic router → Executor → Output
+                                                          S-BERT → Llama 3 → Regex
+```
 
 ---
 
-## Table of Contents
-
-* [About](#about)
-* [Features](#features)
-* [Technology Stack](#technology-stack)
-* [Screenshots / Demo](#screenshots--demo)
-* [Quick Start](#quick-start)
-* [Project Structure](#project-structure)
-* [Configuration](#configuration)
-* [Usage](#usage)
-* [Extending Jarvis](#extending-jarvis)
-* [Troubleshooting](#troubleshooting)
-* [Deployment](#deployment)
-* [Roadmap](#roadmap)
-* [Contributing](#contributing)
-* [License](#license)
-* [Acknowledgements](#acknowledgements)
-
----
-
-## About
-
-**Jarvis** is a voice‑driven personal assistant. The Python engine handles speech, intent routing and system actions; the web frontend provides a slick control panel and visual feedback. It’s designed to be:
-
-* **Modular** — add new commands without touching the core.
-* **Hackable** — swap STT/TTS or plug in APIs you like.
-* **Deployable** — run locally; ship the UI to Vercel for quick sharing.
-
-> Tip: This repository includes a sample SQLite database and CSV contacts so you can get productive immediately.
-
----
-
-## Features
-
-Use the checklist to reflect your current build. Uncheck items you haven’t enabled yet.
-
-* [x] **Voice activation** (press‑to‑talk or hotkey)
-* [x] **Text‑to‑speech** responses
-* [x] **Command routing** via Python engine
-* [x] **Local database** (SQLite) to store shortcuts/commands
-* [x] **Modern UI** (HTML/CSS/JS + Bootstrap)
-* [x] **Wake word** (e.g., “Jarvis”)
-* [x] **System controls:** open apps, files, websites, volume/brightness
-* [x] **Search & knowledge:** Wikipedia/Google/YouTube helpers
-* [x] **Productivity:** notes, reminders, to‑do
-* [x] **Media:** play/pause, next/prev, local music folder
-* [x] **Weather/News** (requires API keys)
-* [x] **Smartphone link** (ADB/Wi‑Fi; optional) — call, message, clipboard
-* [x] **Computer vision** add‑ons (screenshots, OCR, object detection)
-
-> Feel free to add/remove blocks depending on your actual feature set.
-
----
-
-## Technology Stack
-
-
-
-**Core**
-
-* Python 3.x (engine)
-* HTML5, CSS3, JavaScript (frontend)
-* Bootstrap 5 (UI components)
-* SQLite (persistence)
-* Eel (Python ↔ Web bridge for a desktop window)
-
-**Typical Python libraries** (confirm in `requirements.txt` and adjust)
-
-* `SpeechRecognition`, `PyAudio` — speech‑to‑text
-* `pyttsx3` — text‑to‑speech
-* `requests` — API calls
-* `wikipedia`, `pywhatkit`, `psutil`, etc. — helpers (optional)
-
-**Optional integrations**
-
-* Weather/News APIs
-* OpenAI/LLM APIs
-* Android Debug Bridge (ADB) for device actions
-
----
-
-## Screenshots / Demo
-
-
-| ![UI 1](docs/2.jpg) | ![UI 2](docs/3.jpg) | ![UI 3](docs/3.jpg) | ![UI 4](docs/4.jpg) | ![UI 5](docs/5.jpg)
-| [UI 6](docs/6.jpg)
-
-
-<h3>**Live UI :**</h3>  `https://jarvis-ashen-ten.vercel.app/`
-
----
-
-## Quick Start
-
-### 1) Clone & set up Python
+## Install & deploy (macOS)
 
 ```bash
-# clone
-git clone https://github.com/ayu-yishu13/Jarvis.git
-cd Jarvis
-
-# create venv
-# Windows
-python -m venv .venv
-.\.venv\Scripts\activate
-# macOS/Linux
-# python3 -m venv .venv && source .venv/bin/activate
-
-# install deps
-pip install -r requirements.txt
+cd ~/Desktop/Advanced-Jarvis--main
+bash scripts/install_macos.sh
 ```
 
-### 2) Run the app
+The script sets up `.venv`, installs `requirements.txt`, saves the S-BERT model to
+`models/sbert-minilm` for offline routing, checks Vosk / Ollama / ADB / the face model,
+runs the test suite (log in `docs/pytest_results.txt`), and builds **`~/Applications/JARVIS.app`**.
+
+Open JARVIS from Spotlight or Launchpad. On first launch, allow **Camera** and **Microphone**.
+For "read my screen", add JARVIS under *System Settings → Privacy & Security → Screen Recording*.
+Log of the last run: `docs/jarvis_app.log`.
+
+Run from a terminal instead: `.venv/bin/python run.py` (add `JARVIS_OFFLINE=1` for offline mode).
+
+**Before first use**
+
+| Need | Command |
+|---|---|
+| Enrol your face | `.venv/bin/python -m engine.auth.samples` then `.venv/bin/python -m engine.auth.trainer` |
+| Local LLM (router tier 2, offline generation) | install [Ollama](https://ollama.com), `ollama pull llama3`, optionally `ollama pull qwen2.5-coder:1.5b` |
+| Cloud quality (optional) | put `ANTHROPIC_API_KEY` in `.env` (see `.env.example`) |
+| Phone control | `brew install android-platform-tools`, enable USB debugging |
+| Manual unlock PIN | `JARVIS_UNLOCK_PIN=1234` in `.env` |
+
+---
+
+## Modules
+
+### 1. Face gate — `engine/auth/recoganize.py`
+* Haar cascade finds the face, LBPH recognises it; unlock needs **3 consecutive matching frames** (distance < 60).
+* **Blink liveness (anti-spoofing):** the user must blink while their face is tracked
+  (eyes open → closed 1–8 frames → open). A printed photo or still image never blinks.
+  Disable with `JARVIS_FACE_LIVENESS=0`.
+* **Fails closed:** no camera, no trained model, timeout (15 s) or no blink → access denied.
+* Manual fallback "Unlock with PIN" (PIN from `JARVIS_UNLOCK_PIN`, 5 tries then 60 s lockout).
+* Each attempt is logged to `docs/face_auth_log.jsonl` (result, seconds to unlock, best LBPH distance, blink seen).
+* Frames are processed locally; nothing biometric leaves the Mac.
+
+### 2. Semantic router — `engine/semantic_router.py`
+Ten intent classes: `ASSIGNMENT, PRESENTATION, SCAFFOLD_PROJECT, CODE_ASSIST, WEB_RESEARCH,
+FILE_ACCESS, SYSTEM_COMMAND, SAFARI_EMAIL, WHATSAPP, ADB_AUTOMATION` (with finer sub-intents
+such as `REVIEW_CODE` that pick the exact executor).
+
+Cascade for every command:
+1. **S-BERT** (all-MiniLM-L6-v2, 384-D) nearest-sample cosine similarity. Accepted when the score is
+   ≥ 0.70, leads the runner-up class by ≥ 0.04, and no high-precision rule contradicts it.
+2. **Local Llama 3** (Ollama) classifies only the ambiguous commands.
+3. **Regex** verb/object rules as the fallback.
+
+General questions ("what is a transformer?") and chit-chat go to the chatbot.
+App launching, YouTube, phone calls and screen reading are direct shortcuts.
+The chat panel shows a badge per command: `intent · tier · latency`. Every decision is
+appended to `docs/route_log.jsonl`.
+
+### 3. OS automation — `engine/features.py`, `engine/command.py`
+* Apps & websites (`open calculator`), Chrome search, YouTube (`play lo-fi beats`).
+* Files: search, read, create, list, open folder, delete.
+* Terminal commands (`run command git status`).
+* **Safety:** deleting files and risky shell commands (`rm`, `sudo`, `mv`, `kill`, redirects, `git push/reset`…)
+  wait for you to say or type **confirm** (or **cancel**). `JARVIS_CONFIRM_ALL_SHELL=1` confirms every command.
+* WhatsApp: summary of WhatsApp Web, drafting panel, desktop deep links.
+* **ADB:** device status, home/back/power/volume, tap X Y, type text, phone screenshot, battery,
+  call or SMS a number or saved contact. Every action checks a phone is really attached and says so if not.
+
+### 4. Email assistant — `engine/email_engine.py`
+Reads open Gmail / Outlook tabs in Safari (AppleScript), summarises them, speaks a briefing,
+and drafts replies that open pre-filled in Safari. Needs Safari → Develop → *Allow JavaScript from Apple Events*.
+
+### 5. Artifact builder — `engine/claude_engine.py`
+Multi-file code projects (Flask, Django, FastAPI, React, Node, C++, ML/DL/LLM templates) with tests run
+automatically, the 6-stage engineering lifecycle, code explain/review/refactor/test/document,
+assignments (MD + HTML + DOCX + PPTX), and standalone Word/PowerPoint documents.
+Uses Claude when online, local Ollama models offline, built-in templates as a last resort.
+
+### 6. Live screen OCR — `engine/screen_ocr.py`
+"read my screen" / "summarize my screen": captures the display and reads it with Apple's on-device
+Vision OCR (Tesseract fallback). The screenshot is deleted right after. `JARVIS_PRIVATE_SCREEN=1`
+keeps summaries on the local model.
+
+---
+
+## Offline mode
+`JARVIS_OFFLINE=1 .venv/bin/python run.py` — speech via Vosk (16 kHz PCM), TTS via macOS `say`,
+routing via S-BERT + local Llama 3 + regex, generation via Ollama. Mail/WhatsApp scanning and web
+research still need the internet by nature.
+
+---
+
+## Results
+
+Reproduce with:
 
 ```bash
-# common entrypoints — use whichever your project uses
-python run.py     # launches the desktop UI bridge
-# or
-python main.py    # starts the Jarvis core/CLI
+.venv/bin/python scripts/benchmark_router.py --llm     # router accuracy + latency → docs/router_results.md
+.venv/bin/python scripts/eval_face_auth.py             # FAR / FRR by threshold
+JARVIS_OFFLINE=1 .venv/bin/python -m pytest tests engine/tests
 ```
 
-> On first run, your OS may ask to allow microphone access.
+The benchmark reports two datasets: the 200-query set (10 classes × 20) and a 100-query
+**held-out** set of unseen phrasings (`tests/heldout_queries.py`). 61 of the 200 queries are identical
+to router training samples, so the held-out figure is the fairer one. Baseline measured
+without Llama 3 (see `docs/router_results.md`):
 
-### 3) (Optional) Seed data
-
-* `jarvis.db` — ships with sample data you can modify.
-* `contacts.csv` — sample contacts for quick demos. Import into your DB or read directly.
+| Configuration | 200-query | Held-out | Chit-chat left to chatbot | Mean latency |
+|---|---|---|---|---|
+| Regex only | 99.0% | 81.0% | 34/35 | 0.1 ms |
+| S-BERT only | 89.5% | 88.0% | 0/35 | ~10 ms |
+| S-BERT → Regex cascade | 99.0% | 88.0% | 35/35 | ~9 ms |
 
 ---
 
-## Project Structure
+## Project structure
 
 ```
-Jarvis/
-├─ engine/             # Python backend modules (intents, actions, utils)
-├─ www/                # Frontend (HTML/CSS/JS, Bootstrap)
-├─ main.py             # Entrypoint for the Jarvis core
-├─ run.py              # Launches desktop window / web bridge
-├─ requirements.txt    # Python dependencies
-├─ jarvis.db           # SQLite database (sample)
-├─ contacts.csv        # Sample contacts
-├─ device.bat          # Helper script for Android (ADB)
-├─ .vscode/            # Editor settings
-└─ .gitignore
+run.py / main.py            start-up, face gate flow, Eel + PyWebView window
+engine/command.py           input (mic/text), TTS, dispatcher, confirmations, shortcuts
+engine/semantic_router.py   10-class S-BERT → Llama 3 → Regex router + executors
+engine/features.py          apps, files, shell, Chrome, YouTube, contacts, ADB
+engine/claude_engine.py     Claude / Ollama layer, projects, code tools, DOCX/PPTX
+engine/email_engine.py      Safari Gmail/Outlook briefing + drafting
+engine/whatsapp_engine.py   WhatsApp Web briefing + messaging
+engine/screen_ocr.py        live screen OCR
+engine/auth/                face enrolment (samples.py), training (trainer.py), gate (recoganize.py)
+www/                        UI (HTML/CSS/JS, all assets local)
+packaging/                  macOS app bundle builder
+scripts/                    installer, benchmarks
+tests/                      unit, end-to-end and evaluation tests
 ```
 
-> Explore `engine/` to learn how commands are mapped to actions, and `www/` for the UI.
+Based on the open-source "Jarvis" assistant by Ayush Kumar Rai, extended for this project.
 
----
+## 📎 File uploads (any format)
 
-## Configuration
+Click the **paperclip** next to the chat box, drag a file onto the window, or paste an image into the chat box.
+Then type a question (or just press send for a summary). Follow-up questions use the same file until you remove the chip.
 
-Create a `.env` in the project root (optional but recommended):
+| Type | How Jarvis reads it |
+|---|---|
+| Images (png, jpg, webp, gif, heic, tiff, bmp...) | Claude vision (HEIC etc. converted via `sips`) |
+| PDF | Sent to Claude as a document (reads scanned pages too); `pypdf` text fallback |
+| Word / PowerPoint / Excel / CSV | Parsed locally (text, tables, slide notes, embedded images) |
+| .doc / .rtf / .pages / .odt | macOS `textutil` |
+| Video (mp4, mov, mkv, webm...) | 8 evenly spaced frames to Claude vision + speech transcript |
+| Audio (mp3, m4a, wav...) | Speech transcript (ffmpeg + local Vosk model in `./model`) |
+| ZIP / code / text / anything else | File listing and text; binaries reported by type |
 
-```ini
-# Audio
-STT_ENGINE=speechrecognition     # or vosk, etc.
-TTS_ENGINE=pyttsx3
-MIC_DEVICE_INDEX=default
+Uploads are saved to `~/Jarvis_Uploads`. Video/audio transcripts need `brew install ffmpeg`.
+Voice/typed shortcut: `read file ~/Desktop/report.pdf`.
 
-# API keys (use only the ones you actually integrate)
-OPENAI_API_KEY=
-WEATHER_API_KEY=
-NEWS_API_KEY=
+## 📬 Startup mail brief
 
-# System / Device
-WAKE_WORD=jarvis
-ADB_DEVICE_IP=192.168.0.101      # if you use ADB over Wi‑Fi
-```
+After unlock, Jarvis collects every email from the last 12 hours from Gmail and Outlook, writes a brief,
+and shows it in a small pop-up (bottom-right). **View full brief** opens the detailed view; a copy is saved to
+`~/Desktop/Email_Reports`. Say **"mail brief"** or **"emails from the last 6 hours"** any time.
 
-> Then load these in Python (e.g., `python-dotenv`) or your own config loader.
-
----
-
-## Usage
-
-**Hotkey / PTT:** press the configured key or button in the UI to start listening.
-
-**Sample commands** (adapt to what you’ve implemented):
-
-* “Open Chrome” / “Open VS Code”
-* “Search YouTube for lo‑fi beats”
-* “What’s the weather in Bangalore today?”
-* “Remind me to study at 7 PM”
-* “Send WhatsApp to Ayush: I’ll be late”
-* “Increase volume to 70%”
-
-> Add your own commands by registering a handler in the engine and (optionally) a UI tile.
-
----
-
-## Extending Jarvis
-
-### Add a new voice command
-
-1. **Intent:** Create a function in `engine/` (e.g., `engine/commands/media.py`).
-2. **Router:** Register it in your command router (e.g., a dict or rule list).
-3. **UI (optional):** Add a button/tile in `www/` that calls the same action.
-4. **Persist (optional):** Add a row to `jarvis.db` for quick access.
-
-```python
-# example router snippet (pseudo)
-ROUTES = {
-  "open chrome": actions.open_chrome,
-  "play music": actions.play_music,
-}
-```
-
-### Replace STT/TTS engine
-
-* Swap the adapter class (e.g., `engine/stt.py`, `engine/tts.py`).
-* Update `.env` to point to the new engine.
-
-### Add an API integration
-
-* Create `engine/integrations/<service>.py`.
-* Read keys from environment.
-* Expose an action and register it.
-
----
-
-## Troubleshooting
-
-### Microphone not detected
-
-* Check OS privacy settings.
-* On Windows, set the correct input device under Sound Settings.
-
-### PyAudio installation fails (Windows)
-
-* Install **VS Build Tools** (C++) and try again.
-* Or use a prebuilt wheel matching your Python version.
-
-### ADB says *unauthorized* / device not found
-
-```bash
-adb kill-server
-adb start-server
-adb devices         # authorize on phone (enable USB debugging)
-adb tcpip 5555
-adb connect <PHONE_IP>
-```
-
-* Ensure Android SDK `platform-tools` are on your PATH.
-
-### Vercel shows 404 for routes (single‑page UI)
-
-Add `vercel.json` with a rewrite to `index.html`:
-
-```json
-{
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
-}
-```
-
----
-
-## Deployment
-
-### Host the UI on Vercel
-
-1. Put the static frontend in `www/` (or your chosen folder).
-2. In Vercel, set **Framework Preset: “Other”**.
-3. **Output Directory:** `www`.
-4. (Optional) Add the `vercel.json` above for SPA routing.
-
-### Package as a desktop app
-
-* Use `pyinstaller` or `nuitka` to bundle Python + web assets.
-* Example (adjust paths):
-
-```bash
-pyinstaller --noconsole --onefile --add-data "www;www" run.py
-```
-
----
-
-## Roadmap
-
-* [x] Wake‑word engine (Porcupine/Vosk)
-* [x] Settings page (hotkeys, voice, theme)
-* [x] Plugin system for commands
-* [x] Cross‑platform packaging
-* [x] Test suite + CI
-
----
-
-## Contributing
-
-Contributions are welcome!
-
-1. Fork the repo & create a feature branch.
-2. Follow the project structure and keep functions small and testable.
-3. Open a Pull Request with a clear description and screenshots if UI changes.
-
-> Run `ruff`/`flake8` (or your linter) and `black` before committing, if configured.
-
----
-
-## License
-
-Choose a license (MIT recommended for simplicity). Add a `LICENSE` file in the root.
-Until then, all rights reserved by the author.
-
----
-
-## Acknowledgements
-
-* Inspiration from community voice assistants and desktop automation tools.
-* Thanks to libraries and services used in this project.
-
----
-
-### Badges & Tags
-
-`#jarvis` `#python` `#voice-assistant` `#eel` `#bootstrap` `#sqlite` `#web-ui` `#vercel`
-
----
-
+Setup (in `.env`):
+- **Gmail:** `GMAIL_ADDRESS` + `GMAIL_APP_PASSWORD` (read-only IMAP, messages stay unread).
+- **Outlook:** `OUTLOOK_CLIENT_ID` from an Azure app registration (Microsoft Graph, `Mail.Read`,
+  "Allow public client flows" on). The first run shows a sign-in code in the pop-up; after that it's automatic.
+- **No setup:** if Gmail/Outlook accounts are added to macOS **Mail.app**, Jarvis reads them from there.

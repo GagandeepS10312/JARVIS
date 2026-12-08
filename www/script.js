@@ -17,7 +17,8 @@ function windowLoadHandler() {
 }
 
 function canvasSupport() {
-	return Modernizr.canvas;
+	var elem = document.createElement('canvas');
+	return !!(elem.getContext && elem.getContext('2d'));
 }
 
 function canvasApp() {
@@ -112,8 +113,31 @@ function canvasApp() {
 
 		turnSpeed = 2 * Math.PI / 1200; //the sphere will rotate at this speed (one complete rotation every 1600 frames).
 		turnAngle = 0; //initial angle
+		numToAddEachFrame = 2; // Low GPU profile: reduced from 8 to 2
 
-		timer = setInterval(onTimer, 10 / 24);
+		// 30 FPS throttled requestAnimationFrame loop for ultra-low GPU/CPU overhead
+		var fps = 30;
+		var now, then = performance.now();
+		var interval = 1000 / fps;
+
+		function animLoop(timestamp) {
+			requestAnimationFrame(animLoop);
+			if (document.hidden) return;
+
+			var ovalSection = document.getElementById("Oval");
+			if (!ovalSection || ovalSection.hasAttribute("hidden") || window.getComputedStyle(ovalSection).display === "none") {
+				return; // Pause rendering completely when Oval is not visible
+			}
+
+			interval = 1000 / (document.body.classList.contains("lite") ? 20 : fps);
+			var delta = timestamp - then;
+			if (delta < interval) return;
+			then = timestamp - (delta % interval);
+
+			onTimer();
+		}
+
+		requestAnimationFrame(animLoop);
 	}
 
 	function onTimer() {
@@ -130,11 +154,8 @@ function canvasApp() {
 				z0 = sphereRad * Math.cos(phi);
 
 				//We use the addParticle function to add a new particle. The parameters set the position and velocity components.
-				//Note that the velocity parameters will cause the particle to initially fly outwards away from the sphere center (after
-				//it becomes unstuck).
 				var p = addParticle(x0, sphereCenterY + y0, sphereCenterZ + z0, 0.002 * x0, 0.002 * y0, 0.002 * z0);
 
-				//we set some "envelope" parameters which will control the evolving alpha of the particles.
 				p.attack = 50;
 				p.hold = 50;
 				p.decay = 100;
@@ -142,7 +163,6 @@ function canvasApp() {
 				p.holdValue = particleAlpha;
 				p.lastValue = 0;
 
-				//the particle will be stuck in one place until this time has elapsed:
 				p.stuckTime = 90 + Math.random() * 20;
 
 				p.accelX = 0;
@@ -326,27 +346,31 @@ function canvasApp() {
 
 
 $(function () {
-	$("#slider-range").slider({
-		range: false,
-		min: 20,
-		max: 500,
-		value: 280,
-		slide: function (event, ui) {
-			console.log(ui.value);
-			sphereRad = ui.value;
-		}
-	});
+	if ($.fn && $.fn.slider) {
+		$("#slider-range").slider({
+			range: false,
+			min: 20,
+			max: 500,
+			value: 280,
+			slide: function (event, ui) {
+				console.log(ui.value);
+				sphereRad = ui.value;
+			}
+		});
+	}
 });
 
 $(function () {
-	$("#slider-test").slider({
-		range: false,
-		min: 1.0,
-		max: 2.0,
-		value: 1,
-		step: 0.01,
-		slide: function (event, ui) {
-			radius_sp = ui.value;
-		}
-	});
+	if ($.fn && $.fn.slider) {
+		$("#slider-test").slider({
+			range: false,
+			min: 1.0,
+			max: 2.0,
+			value: 1,
+			step: 0.01,
+			slide: function (event, ui) {
+				radius_sp = ui.value;
+			}
+		});
+	}
 });

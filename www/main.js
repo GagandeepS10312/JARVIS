@@ -1,44 +1,58 @@
 $(document).ready(function () {
 
-    eel.init()()
+    try { eel.init()(); } catch (e) { console.error("eel.init error:", e); }
 
-    $('.text').textillate({
-        loop: true,
-        sync: true,
-        in: {
-            effect: "bounceIn",
-        },
-        out: {
-            effect: "bounceOut",
-        },
+    // Lite mode: Python tells us whether this laptop should use the light visual profile.
+    try {
+        if (eel.getAppStatus) {
+            eel.getAppStatus()(function (s) { if (s && s.lite) document.body.classList.add("lite"); });
+        }
+    } catch (e) { console.warn("lite check skipped:", e); }
 
-    });
+    try {
+        if ($.fn && $.fn.textillate) {
+            $('.text').textillate({
+                loop: true,
+                sync: true,
+                in: { effect: "bounceIn" },
+                out: { effect: "bounceOut" }
+            });
+        }
+    } catch (e) {
+        console.warn("textillate init skipped:", e);
+    }
 
-    // Siri configuration
-    var siriWave = new SiriWave({
-        container: document.getElementById("siri-container"),
-        width: 800,
-        height: 200,
-        style: "ios9",
-        amplitude: "1",
-        speed: "0.30",
-        autostart: true
-      });
+    // Siri configuration - Eco / Low-GPU Profile (starts stopped, only animates when speaking/listening)
+    try {
+        if (typeof SiriWave !== 'undefined') {
+            var siriWave = new SiriWave({
+                container: document.getElementById("siri-container"),
+                width: 800,
+                height: 200,
+                style: "ios9",
+                amplitude: "1",
+                speed: "0.25",
+                autostart: false
+            });
+            window.siriWaveInstance = siriWave;
+        }
+    } catch (e) {
+        console.warn("SiriWave init skipped:", e);
+    }
 
     // Siri message animation
-    $('.siri-message').textillate({
-        loop: true,
-        sync: true,
-        in: {
-            effect: "fadeInUp",
-            sync: true,
-        },
-        out: {
-            effect: "fadeOutUp",
-            sync: true,
-        },
-
-    });
+    try {
+        if ($.fn && $.fn.textillate) {
+            $('.siri-message').textillate({
+                loop: true,
+                sync: true,
+                in: { effect: "fadeInUp", sync: true },
+                out: { effect: "fadeOutUp", sync: true }
+            });
+        }
+    } catch (e) {
+        console.warn("siri-message textillate skipped:", e);
+    }
 
     // mic button click event
 
@@ -46,6 +60,7 @@ $(document).ready(function () {
         eel.playAssistantSound()
         $("#Oval").attr("hidden", true);
         $("#SiriWave").attr("hidden", false);
+        if (window.siriWaveInstance) window.siriWaveInstance.start();
         eel.allCommands()()
     });
 
@@ -57,6 +72,7 @@ $(document).ready(function () {
             eel.playAssistantSound()
             $("#Oval").attr("hidden", true);
             $("#SiriWave").attr("hidden", false);
+            if (window.siriWaveInstance) window.siriWaveInstance.start();
             eel.allCommands()()
         }
     }
@@ -65,10 +81,19 @@ $(document).ready(function () {
     // to play assisatnt 
     function PlayAssistant(message) {
 
+        // A file is attached: send the question to the file reader instead of the command router
+        if (window.JarvisFiles && window.JarvisFiles.hasAttachment()) {
+            window.JarvisFiles.ask(message || "");
+            $("#chatbox").val("");
+            ShowHideButton("");
+            return;
+        }
+
         if (message != "") {
 
             $("#Oval").attr("hidden", true);
             $("#SiriWave").attr("hidden", false);
+            if (window.siriWaveInstance) window.siriWaveInstance.start();
             eel.allCommands(message);
             $("#chatbox").val("")
             $("#MicBtn").attr('hidden', false);
@@ -80,7 +105,8 @@ $(document).ready(function () {
 
     // toogle fucntion to hide and display mic and send button 
     function ShowHideButton(message) {
-        if (message.length == 0) {
+        var hasFile = window.JarvisFiles && window.JarvisFiles.hasAttachment();
+        if (message.length == 0 && !hasFile) {
             $("#MicBtn").attr('hidden', false);
             $("#SendBtn").attr('hidden', true);
         }
@@ -89,6 +115,8 @@ $(document).ready(function () {
             $("#SendBtn").attr('hidden', false);
         }
     }
+
+    window.JarvisShowHideButton = ShowHideButton;
 
     // key up event handler on text box
     $("#chatbox").keyup(function () {

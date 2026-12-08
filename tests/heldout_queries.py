@@ -1,0 +1,136 @@
+"""
+Held-out evaluation set: 10 phrasings per intent class (100 total) that appear in
+neither the router's S-BERT samples nor the 200-query set. Used to report accuracy
+on unseen wording, since parts of the 200-query set overlap with the router samples.
+"""
+
+HELDOUT_QUERIES = [
+    # ASSIGNMENT
+    ("i have to submit an assignment on the french revolution", "ASSIGNMENT"),
+    ("could you do my assignment about renewable energy", "ASSIGNMENT"),
+    ("assignment needed on supply chain management", "ASSIGNMENT"),
+    ("put together an assignment covering photosynthesis", "ASSIGNMENT"),
+    ("write up a semester assignment on game theory", "ASSIGNMENT"),
+    ("help me finish an assignment regarding urban planning", "ASSIGNMENT"),
+    ("produce a two page assignment on ethics in ai", "ASSIGNMENT"),
+    ("i need an assignment for my class on marketing", "ASSIGNMENT"),
+    ("do an assignment on the history of the internet", "ASSIGNMENT"),
+    ("academic assignment about water scarcity please", "ASSIGNMENT"),
+    # PRESENTATION
+    ("i need a deck for tomorrow's talk on edge computing", "PRESENTATION"),
+    ("turn the topic of mental health into slides", "PRESENTATION"),
+    ("put together a ppt on startup funding", "PRESENTATION"),
+    ("design a few slides on the solar system", "PRESENTATION"),
+    ("can you prep a powerpoint about cricket analytics", "PRESENTATION"),
+    ("a slide presentation on agile methodology", "PRESENTATION"),
+    ("presentation for my viva on federated learning", "PRESENTATION"),
+    ("build slides summarising the rust programming language", "PRESENTATION"),
+    ("i want a pptx on digital marketing basics", "PRESENTATION"),
+    ("make a word document on time management", "PRESENTATION"),
+    # SCAFFOLD_PROJECT
+    ("set up a fastapi backend for a library system", "SCAFFOLD_PROJECT"),
+    ("code me a weather app in react", "SCAFFOLD_PROJECT"),
+    ("spin up a node project for a chat server", "SCAFFOLD_PROJECT"),
+    ("create an image classifier project with tensorflow", "SCAFFOLD_PROJECT"),
+    ("build a landing page website for a bakery", "SCAFFOLD_PROJECT"),
+    ("generate a django app for student records", "SCAFFOLD_PROJECT"),
+    ("make a sentiment analysis project using bert", "SCAFFOLD_PROJECT"),
+    ("start a c++ project for a bank management system", "SCAFFOLD_PROJECT"),
+    ("build a rag chatbot project with langchain", "SCAFFOLD_PROJECT"),
+    ("create a flask api for a parking lot", "SCAFFOLD_PROJECT"),
+    # CODE_ASSIST
+    ("go through utils.py and tell me what it does", "CODE_ASSIST"),
+    ("there is a bug in parser.py can you find it", "CODE_ASSIST"),
+    ("make server.js more efficient", "CODE_ASSIST"),
+    ("add docstrings to everything in models.py", "CODE_ASSIST"),
+    ("write pytest cases for calculator.py", "CODE_ASSIST"),
+    ("restructure app.py so it is cleaner", "CODE_ASSIST"),
+    ("what is wrong with my code in index.js", "CODE_ASSIST"),
+    ("plan out the logic for a url shortener before coding", "CODE_ASSIST"),
+    ("split my monolith into modules for an online store", "CODE_ASSIST"),
+    ("explain how the loop in sort.py works", "CODE_ASSIST"),
+    # WEB_RESEARCH
+    ("research the latest developments in battery technology", "WEB_RESEARCH"),
+    ("look up what is new with the james webb telescope", "WEB_RESEARCH"),
+    ("search the web for small modular nuclear reactors", "WEB_RESEARCH"),
+    ("dig into recent work on brain computer interfaces", "WEB_RESEARCH"),
+    ("find information about lab grown meat regulation", "WEB_RESEARCH"),
+    ("gather web sources on 6g networks and explain", "WEB_RESEARCH"),
+    ("do some research on carbon capture startups", "WEB_RESEARCH"),
+    ("look up the current state of quantum error correction", "WEB_RESEARCH"),
+    ("research how mrna vaccines are evolving", "WEB_RESEARCH"),
+    ("deep dive into the history of the transistor", "WEB_RESEARCH"),
+    # FILE_ACCESS
+    ("where is my file called budget.xlsx", "FILE_ACCESS"),
+    ("show me the contents of notes.txt", "FILE_ACCESS"),
+    ("make a new file called todo.md", "FILE_ACCESS"),
+    ("get rid of the file draft_old.docx", "FILE_ACCESS"),
+    ("what files are in my documents folder", "FILE_ACCESS"),
+    ("locate the file invoice.pdf", "FILE_ACCESS"),
+    ("open the file report.csv and read it", "FILE_ACCESS"),
+    ("list everything inside the desktop folder", "FILE_ACCESS"),
+    ("find files named screenshot", "FILE_ACCESS"),
+    ("delete the folder old_builds", "FILE_ACCESS"),
+    # SYSTEM_COMMAND
+    ("run command npm install in the terminal", "SYSTEM_COMMAND"),
+    ("execute the command df -h", "SYSTEM_COMMAND"),
+    ("run terminal command whoami", "SYSTEM_COMMAND"),
+    ("please run command python --version", "SYSTEM_COMMAND"),
+    ("execute shell command top -l 1", "SYSTEM_COMMAND"),
+    ("run command ping -c 2 google.com", "SYSTEM_COMMAND"),
+    ("execute command git log --oneline", "SYSTEM_COMMAND"),
+    ("run a terminal command to show disk usage du -sh", "SYSTEM_COMMAND"),
+    ("run shell command pwd", "SYSTEM_COMMAND"),
+    ("execute terminal command brew list", "SYSTEM_COMMAND"),
+    # SAFARI_EMAIL
+    ("anything important in my inbox today", "SAFARI_EMAIL"),
+    ("summarise unread emails in gmail", "SAFARI_EMAIL"),
+    ("did i get an email from the placement cell", "SAFARI_EMAIL"),
+    ("go through my outlook mail", "SAFARI_EMAIL"),
+    ("draft an email to my manager about leave", "SAFARI_EMAIL"),
+    ("reply to the latest email politely", "SAFARI_EMAIL"),
+    ("give me an email briefing", "SAFARI_EMAIL"),
+    ("scan my webmail for urgent messages", "SAFARI_EMAIL"),
+    ("compose a new email to the professor", "SAFARI_EMAIL"),
+    ("how many unread emails do i have", "SAFARI_EMAIL"),
+    # WHATSAPP
+    ("summarise my whatsapp groups", "WHATSAPP"),
+    ("who messaged me on whatsapp", "WHATSAPP"),
+    ("reply on whatsapp to rahul", "WHATSAPP"),
+    ("any unread whatsapp chats", "WHATSAPP"),
+    ("give me a whatsapp summary", "WHATSAPP"),
+    ("write a whatsapp message to mom", "WHATSAPP"),
+    ("check my whatsapp", "WHATSAPP"),
+    ("scan whatsapp for anything urgent", "WHATSAPP"),
+    ("open whatsapp chats", "WHATSAPP"),
+    ("send whatsapp text to the project group", "WHATSAPP"),
+    # ADB_AUTOMATION
+    ("is my android phone connected over adb", "ADB_AUTOMATION"),
+    ("adb take a screenshot of the phone", "ADB_AUTOMATION"),
+    ("use adb to turn the volume up", "ADB_AUTOMATION"),
+    ("adb type hello world on my phone", "ADB_AUTOMATION"),
+    ("lock my phone with adb power button", "ADB_AUTOMATION"),
+    ("adb go back on the phone", "ADB_AUTOMATION"),
+    ("call 9876543210 via adb", "ADB_AUTOMATION"),
+    ("what is my phone battery via adb", "ADB_AUTOMATION"),
+    ("adb tap at 300 900", "ADB_AUTOMATION"),
+    ("text 9123456780 via adb saying running late", "ADB_AUTOMATION"),
+]
+
+# General chit-chat / questions that must NOT trigger a command (should reach the chatbot).
+# DEV set is used for threshold tuning; HELDOUT set only for reporting.
+CHAT_QUERIES_DEV = [
+    "good morning jarvis", "how are you today", "tell me a joke", "thank you so much",
+    "what is the capital of australia", "who won the world cup in 2011", "i am feeling bored",
+    "what's the time", "nice work", "can you sing a song", "what is machine learning",
+    "who invented the telephone", "how far is the moon", "you are awesome", "goodnight",
+    "what does photosynthesis mean", "recommend a movie for tonight", "hello there",
+    "why is the sky blue", "how do airplanes fly",
+]
+
+CHAT_QUERIES_HELDOUT = [
+    "hey what's up", "i had a long day", "what is the speed of light", "who is the prime minister of india",
+    "do you like music", "that was helpful", "how tall is mount everest", "what should i eat for dinner",
+    "explain gravity in simple words", "are you there", "what day is it today", "who wrote hamlet",
+    "how does a rainbow form", "thanks jarvis", "i love this assistant",
+]

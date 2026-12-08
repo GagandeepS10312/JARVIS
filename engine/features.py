@@ -1,5 +1,6 @@
 import os
-from pipes import quote
+from engine.helper import open_native
+from urllib.parse import quote
 import re
 import sqlite3
 import struct
@@ -12,15 +13,11 @@ try:
     import pyaudio
 except ImportError:
     pyaudio = None
-import pyautogui
-from engine.command import speak
+from engine.command import speak, ui_call
 from engine.config import ASSISTANT_NAME
-# Playing assiatnt sound function
-import pywhatkit as kit
-import pvporcupine
+# Lazy-load heavy/network-dependent modules (pywhatkit, pvporcupine, hugchat) inside functions
 
 from engine.helper import extract_yt_term, remove_words
-from hugchat import hugchat
 
 con = sqlite3.connect("jarvis.db", check_same_thread=False)
 cursor = con.cursor()
@@ -28,13 +25,12 @@ cursor = con.cursor()
 @eel.expose
 def playAssistantSound():
     print("playAssistantSound started...")
+    if os.environ.get("JARVIS_MUTE_TTS") in ("1", "true", "True"):
+        return
     music_dir = os.path.join("www", "assests", "audio", "jarvis.mp3")
     import platform
-    if platform.system() == "Darwin":
-        subprocess.call(["afplay", music_dir])
-    else:
-        # Fallback for other OSes if needed
-        pass
+    if platform.system() == "Darwin" and os.path.exists(music_dir):
+        subprocess.Popen(["afplay", music_dir], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print("playAssistantSound finished.")
 
     
@@ -61,28 +57,27 @@ def openCommand(query):
         if is_windows:
             subprocess.call(['explorer'])
         else:
-            subprocess.call(['open', os.path.expanduser('~')])
+            open_native(os.path.expanduser('~'))
         return
 
     if app_name in ['terminal', 'command prompt', 'cmd']:
         if is_windows:
             os.system('start cmd')
         else:
-            subprocess.call(['open', '-a', 'Terminal'])
+            open_native(app='Terminal')
         return
 
-    if app_name in ['vscode', 'code', 'visual studio code']:
-        if is_windows:
-            os.system('code')
-        else:
-            subprocess.call(['open', '-a', 'Visual Studio Code'])
+    if app_name in ['vscode', 'vs code', 'code', 'visual studio code']:
+        from engine.code_writer import open_in_vscode
+        if not open_in_vscode(os.path.expanduser("~")):
+            speak("I couldn't find VS Code. Move Visual Studio Code into your Applications folder and try again.")
         return
 
     if app_name in ['calculator', 'calc']:
         if is_windows:
             os.system('calc')
         else:
-            subprocess.call(['open', '-a', 'Calculator'])
+            open_native(app='Calculator')
         return
 
     # Database lookups
@@ -95,7 +90,7 @@ def openCommand(query):
             if is_windows:
                 os.startfile(sys_path)
             else:
-                subprocess.call(['open', '-a', sys_path])
+                open_native(app=sys_path)
             return
 
         cursor.execute('SELECT url FROM web_command WHERE LOWER(name) = ?', (app_name,))
@@ -136,7 +131,7 @@ def openCommand(query):
         if is_windows:
             os.system(f'start {app_name}')
         else:
-            res = subprocess.call(['open', '-a', app_name])
+            res = open_native(app=app_name)
             if res != 0:
                 webbrowser.open(f"https://www.{app_name}.com")
     except Exception:
@@ -146,11 +141,30 @@ def openCommand(query):
 
 def PlayYoutube(query):
     search_term = extract_yt_term(query)
-    speak("Playing "+search_term+" on YouTube")
-    kit.playonyt(search_term)
+    if not search_term:
+        speak("Please specify what to play on YouTube.")
+        return
+    speak("Playing " + search_term + " on YouTube")
+    try:
+        from engine.claude_engine import is_offline
+        if is_offline():
+            speak("YouTube requires an internet connection.")
+            return
+    except Exception:
+        pass
+    try:
+        import pywhatkit as kit
+        kit.playonyt(search_term)
+    except Exception:
+        from urllib.parse import quote_plus
+        webbrowser.open(f"https://www.youtube.com/results?search_query={quote_plus(search_term)}")
 
 
 def hotword():
+    access_key = os.environ.get("PICOVOICE_ACCESS_KEY", "").strip()
+    if not access_key:
+        print("Hotword detection skipped: PICOVOICE_ACCESS_KEY not set.")
+        return
     if pyaudio is None:
         print("PyAudio is not installed. Hotword detection is unavailable.")
         return
@@ -158,9 +172,10 @@ def hotword():
     paud=None
     audio_stream=None
     try:
-       
+        import platform
+        import pvporcupine
         # pre trained keywords    
-        porcupine=pvporcupine.create(keywords=["jarvis","alexa"]) 
+        porcupine=pvporcupine.create(access_key=access_key, keywords=["jarvis","alexa"]) 
         paud=pyaudio.PyAudio()
         audio_stream=paud.open(rate=porcupine.sample_rate,channels=1,format=pyaudio.paInt16,input=True,frames_per_buffer=porcupine.frame_length)
         
@@ -176,14 +191,20 @@ def hotword():
             if keyword_index>=0:
                 print("hotword detected")
 
-                # pressing shorcut key win+j
                 import pyautogui as autogui
-                autogui.keyDown("win")
-                autogui.press("j")
-                time.sleep(2)
-                autogui.keyUp("win")
+                if platform.system() == 'Darwin':
+                    autogui.hotkey("command", "j")
+                    time.sleep(2)
+                else:
+                    # pressing shorcut key win+j
+                    autogui.keyDown("win")
+                    autogui.press("j")
+                    time.sleep(2)
+                    autogui.keyUp("win")
                 
-    except:
+    except Exception as e:
+        print(f"Hotword listener stopped: {e}")
+    finally:
         if porcupine is not None:
             porcupine.delete()
         if audio_stream is not None:
@@ -246,10 +267,11 @@ def whatsApp(mobile_no, message, flag, name):
         time.sleep(5)
         subprocess.run(full_command, shell=True)
     else:
-        subprocess.run(['open', whatsapp_url])
+        open_native(whatsapp_url)
         time.sleep(5)
-        subprocess.run(['open', whatsapp_url])
+        open_native(whatsapp_url)
     
+    import pyautogui
     pyautogui.hotkey('ctrl', 'f')
 
     for i in range(1, target_tab):
@@ -259,20 +281,37 @@ def whatsApp(mobile_no, message, flag, name):
     speak(jarvis_message)
 
 # chat bot (Claude AI & Web Search Assistant)
+def _speech_summary(text, limit=300):
+    """First few whole sentences of text, for reading aloud."""
+    flat = re.sub(r"```[\s\S]*?```", " (code shown in chat) ", text)
+    flat = re.sub(r"\s+", " ", flat).strip()
+    if len(flat) <= limit:
+        return flat
+    cut = flat[:limit]
+    end = max(cut.rfind(". "), cut.rfind("? "), cut.rfind("! "))
+    return (cut[:end + 1] if end > 80 else cut.rsplit(" ", 1)[0] + ".") + " The full answer is in the chat."
+
+
 def chatBot(query):
     user_input = query.lower()
     
-    # Try Claude API first
+    # Try Claude / local Ollama API first
     try:
-        from engine.claude_engine import queryClaude
+        from engine.claude_engine import queryClaude, is_offline
         claude_resp = queryClaude(query)
         if claude_resp:
             print(f"Claude Response: {claude_resp}")
             # Summarize long response for voice output while showing full text in UI
-            short_speech = claude_resp[:250] + ("..." if len(claude_resp) > 250 else "")
-            eel.DisplayMessage(claude_resp)
-            speak(short_speech)
+            # Full answer goes to the chat panel; only the first part is read aloud.
+            from engine.command import ui_call
+            ui_call("receiverText", claude_resp)
+            speak(_speech_summary(claude_resp), chat=False)
             return claude_resp
+        if is_offline():
+            response = "I am currently offline and no local Ollama response was returned. Local OS, files, ADB, and offline generator commands still work."
+            print(response)
+            speak(response)
+            return response
     except Exception as e:
         print(f"Claude chatbot error: {e}")
 
@@ -297,10 +336,10 @@ def chatBot(query):
 # android automation
 
 def makeCall(name, mobileNo):
-    mobileNo =mobileNo.replace(" ", "")
-    speak("Calling "+name)
-    command = 'adb shell am start -a android.intent.action.CALL -d tel:'+mobileNo
-    os.system(command)
+    mobileNo = re.sub(r"[^0-9+]", "", str(mobileNo))
+    speak("Calling " + name)
+    subprocess.run(["adb", "shell", "am", "start", "-a", "android.intent.action.CALL", "-d", f"tel:{mobileNo}"],
+                   capture_output=True, timeout=10)
 
 
 # to send message
@@ -329,6 +368,170 @@ def sendMessage(message, mobileNo, name):
     speak("message send successfully to "+name)
 
 
+def _adb_path():
+    import shutil
+    return shutil.which("adb")
+
+
+def _adb_devices():
+    """Returns a list of attached device serials ('device' state only)."""
+    path = _adb_path()
+    if not path:
+        return []
+    try:
+        res = subprocess.run([path, "devices"], capture_output=True, text=True, timeout=5)
+        return [l.split()[0] for l in res.stdout.strip().splitlines()[1:]
+                if l.strip().endswith("device")]
+    except Exception:
+        return []
+
+
+def _adb_ready():
+    """Speaks the reason and returns False when no phone can be controlled."""
+    if not _adb_path():
+        speak("ADB is not installed. Run brew install android-platform-tools, then enable USB debugging on your phone.")
+        return False
+    if not _adb_devices():
+        speak("No Android phone is connected. Plug it in over USB and allow USB debugging.")
+        return False
+    return True
+
+
+def _adb_safe_text(text):
+    """Strips characters that could break out of the adb shell argument."""
+    return re.sub(r'[\\"\'`$;&|<>]', '', str(text)).strip()
+
+
+def _lookup_contact_number(name):
+    try:
+        cursor.execute("SELECT mobile_no FROM contacts WHERE LOWER(name) LIKE ?", (f"%{name.lower()}%",))
+        row = cursor.fetchone()
+        return str(row[0]).replace(" ", "") if row else None
+    except Exception:
+        return None
+
+
+def automateADB(query):
+    """
+    Android Debug Bridge automation:
+      devices / status, home / back / power / volume keys, tap X Y, input text,
+      battery, screenshot, call <number|contact>, sms <number|contact> <text>.
+    Every action checks that adb is installed and a phone is attached, and
+    reports the real result instead of assuming success.
+    """
+    q = str(query).lower()
+    from engine.command import ui_call
+
+    # 1. Device status
+    if any(k in q for k in ["devices", "device", "connected", "status", "list adb"]):
+        if not _adb_path():
+            msg = "ADB is not installed. Run: brew install android-platform-tools"
+            speak(msg)
+            return msg
+        devices = _adb_devices()
+        msg = (f"{len(devices)} Android device connected: {', '.join(devices)}" if devices
+               else "No Android devices attached. Enable USB debugging and reconnect the cable.")
+        speak(msg)
+        ui_call("DisplayMessage", f"ADB: {msg}")
+        return msg
+
+    # 2. Hardware keys
+    from engine import helper
+    keys = [("home", 3, "Pressed Home key"), ("back", 4, "Pressed Back key"),
+            ("power", 26, "Pressed Power key"), ("volume up", 24, "Volume Up"),
+            ("volume down", 25, "Volume Down")]
+    for word, code, result in keys:
+        if re.search(rf"\b{word}\b", q):
+            if not _adb_ready():
+                return "ADB unavailable"
+            speak(f"{result} on the phone.")
+            helper.keyEvent(code)
+            return result
+
+    # 3. Tap
+    tap_match = re.search(r'tap\s+(?:at\s+)?(\d+)[\s,]+(\d+)', q)
+    if tap_match:
+        if not _adb_ready():
+            return "ADB unavailable"
+        x, y = tap_match.group(1), tap_match.group(2)
+        speak(f"Tapping the screen at {x}, {y}.")
+        helper.tapEvents(x, y)
+        return f"Tapped at {x}, {y}"
+
+    # 4. Screenshot
+    if "screenshot" in q or "screen shot" in q:
+        if not _adb_ready():
+            return "ADB unavailable"
+        out_dir = os.path.expanduser("~/Desktop/Jarvis_Phone_Screenshots")
+        os.makedirs(out_dir, exist_ok=True)
+        out = os.path.join(out_dir, time.strftime("phone_%Y%m%d_%H%M%S.png"))
+        with open(out, "wb") as f:
+            subprocess.run([_adb_path(), "exec-out", "screencap", "-p"], stdout=f, timeout=15)
+        ok = os.path.getsize(out) > 0
+        speak("Phone screenshot saved on your Desktop." if ok else "Could not capture the phone screen.")
+        return out if ok else "Screenshot failed"
+
+    # 5. Battery
+    if "battery" in q:
+        if not _adb_ready():
+            return "ADB unavailable"
+        res = subprocess.run([_adb_path(), "shell", "dumpsys", "battery"], capture_output=True, text=True, timeout=5)
+        level = re.search(r"level:\s*(\d+)", res.stdout)
+        msg = f"Phone battery is at {level.group(1)} percent." if level else "Could not read the battery level."
+        speak(msg)
+        ui_call("DisplayMessage", res.stdout or msg)
+        return msg
+
+    # Phone number or saved contact for calls / SMS
+    phone_match = re.search(r'(\+?\d[\d\s-]{6,}\d)', q)
+    number = phone_match.group(1).replace(" ", "").replace("-", "") if phone_match else None
+    name = "the number"
+    if not number:
+        m = re.search(r'\b(?:call|sms|message|text)\s+(?:to\s+)?([a-z]+)', q)
+        if m and m.group(1) not in ("via", "using", "with", "on", "adb", "android", "phone"):
+            name = m.group(1)
+            number = _lookup_contact_number(name)
+
+    # 6. Call
+    if re.search(r'\bcall\b', q):
+        if not number:
+            speak("Please tell me the phone number or a saved contact name to call.")
+            return "No number"
+        if not _adb_ready():
+            return "ADB unavailable"
+        makeCall(name, number)
+        return f"Calling {number}"
+
+    # 7. SMS: open the phone's composer pre-filled (user taps send)
+    if re.search(r'\b(sms|message|text)\b', q) and not re.search(r'\binput text\b|\btype\b', q):
+        if not number:
+            speak("Please tell me the phone number or a saved contact name for the message.")
+            return "No number"
+        if not _adb_ready():
+            return "ADB unavailable"
+        body_match = re.search(r'\b(?:saying|that says|message)\s+(.+)$', q)
+        body = _adb_safe_text(body_match.group(1)) if body_match and not re.match(r'^(via|using|to)\b', body_match.group(1)) else ""
+        subprocess.run([_adb_path(), "shell", "am", "start", "-a", "android.intent.action.SENDTO",
+                        "-d", f"sms:{number}"] + (["--es", "sms_body", f"'{body}'"] if body else []),
+                       capture_output=True, timeout=10)
+        speak("The message is ready on your phone. Tap send to deliver it.")
+        return f"SMS composed to {number}"
+
+    # 8. Type text
+    input_match = re.search(r'(?:input|type)\s+(?:text\s+)?(.+)', q)
+    if input_match:
+        if not _adb_ready():
+            return "ADB unavailable"
+        text = _adb_safe_text(input_match.group(1))
+        speak("Typing on the phone.")
+        helper.adbInput(text.replace(" ", "%s"))
+        return f"Typed: {text}"
+
+    speak("I can check devices, press home, back, power or volume, tap coordinates, type text, "
+          "take a screenshot, read the battery, call or message a number over ADB.")
+    return "Unrecognised ADB command"
+
+
 # --- FILE ACCESS & MANAGEMENT ---
 
 def searchFile(query):
@@ -348,15 +551,24 @@ def searchFile(query):
         os.getcwd()
     ]
     
+    SKIP_DIRS = {'node_modules', 'venv', 'env', '__pycache__', 'site-packages', 'build', 'dist', 'target', 'Pods', 'Library', 'model'}
     found_files = []
     for s_dir in search_dirs:
         if not os.path.exists(s_dir):
             continue
+        base_depth = s_dir.rstrip(os.sep).count(os.sep)
         for root, dirs, files in os.walk(s_dir):
-            dirs[:] = [d for d in dirs if not d.startswith('.')]
+            depth = root.rstrip(os.sep).count(os.sep) - base_depth
+            if depth >= 4:
+                dirs[:] = []
+            else:
+                dirs[:] = [d for d in dirs if not d.startswith('.') and d not in SKIP_DIRS]
             for f in files:
                 if search_term.lower() in f.lower():
-                    found_files.append(os.path.join(root, f))
+                    full = os.path.realpath(os.path.join(root, f))
+                    if full in found_files:  # cwd can sit inside Desktop -> same file twice
+                        continue
+                    found_files.append(full)
                     if len(found_files) >= 5:
                         break
             if len(found_files) >= 5:
@@ -373,7 +585,7 @@ def searchFile(query):
         if platform.system() == 'Windows':
             subprocess.call(['explorer', top_dir])
         else:
-            subprocess.call(['open', top_dir])
+            open_native(top_dir)
     else:
         speak(f"No files matching '{search_term}' were found.")
 
@@ -405,7 +617,8 @@ def readFileContent(query):
             speak(f"Reading file {os.path.basename(file_path)}")
             print(f"--- CONTENT OF {file_path} ---")
             print(content)
-            eel.DisplayMessage(content[:200] + ("..." if len(content) > 200 else ""))
+            from engine.command import ui_call
+            ui_call("DisplayMessage", content[:1500] + ("..." if len(content) > 1500 else ""))
         except Exception as e:
             speak(f"Error reading file: {e}")
     else:
@@ -490,7 +703,7 @@ def openFolderInExplorer(query):
         if platform.system() == 'Windows':
             subprocess.call(['explorer', folder_path])
         else:
-            subprocess.call(['open', folder_path])
+            open_native(folder_path)
     else:
         speak(f"Folder '{target}' not found.")
 
@@ -615,13 +828,45 @@ int main() {{
         subprocess.call(['explorer', project_dir])
         os.system(f'code "{project_dir}"')
     else:
-        subprocess.call(['open', project_dir])
-        subprocess.call(['open', '-a', 'Visual Studio Code', project_dir])
+        open_native(project_dir)
+        open_native(project_dir, app='Visual Studio Code')
+
+# Commands that change or destroy state need an explicit "confirm" first.
+_RISKY_SHELL = re.compile(
+    r"(\brm\b|\brmdir\b|\bsudo\b|\bmkfs|\bdd\b|\bshutdown\b|\breboot\b|\bhalt\b|\bkill(all)?\b|"
+    r"\bchmod\b|\bchown\b|\bmv\b|>\s*\S|\bformat\b|\bdiskutil\b|\bgit\s+(push|reset|clean)\b|"
+    r"\bcurl\b.*\|\s*(sh|bash)|\bpip\s+uninstall\b|\bbrew\s+uninstall\b|\blaunchctl\b|\bcrontab\b)")
+
+
+def extract_shell_command(query):
+    words_to_remove = [ASSISTANT_NAME, 'run', 'execute', 'terminal', 'command', 'shell', 'script', 'in', 'the']
+    q = re.sub(r"^(please\s+)?(run|execute)\s+((a|the)\s+)?((terminal|shell|bash)\s+)?(command|script)?\s*", "", query.strip(), flags=re.I)
+    q = re.sub(r"\s+(in|on)\s+(the\s+)?(terminal|shell)$", "", q, flags=re.I)
+    return q.strip() or remove_words(query, words_to_remove).strip()
+
+
+def runTerminalCommandSafely(query):
+    """Runs a shell command; destructive commands wait for the user to confirm."""
+    cmd = extract_shell_command(query)
+    if not cmd:
+        speak("Please specify the command to execute.")
+        return
+    if _RISKY_SHELL.search(cmd) or os.environ.get("JARVIS_CONFIRM_ALL_SHELL") in ("1", "true", "True"):
+        from engine.command import request_confirmation
+        request_confirmation(f"run the terminal command {cmd}", executeTerminalCommand, f"run command {cmd}")
+        return
+    return executeTerminalCommand(f"run command {cmd}")
+
+
+def describe_delete_target(query):
+    words_to_remove = [ASSISTANT_NAME, 'delete', 'remove', 'file', 'folder', 'directory', 'the', 'erase', 'trash']
+    target = remove_words(query, words_to_remove).strip()
+    return target or "that item"
+
 
 def executeTerminalCommand(query):
     """Executes arbitrary terminal shell commands."""
-    words_to_remove = [ASSISTANT_NAME, 'run', 'execute', 'terminal', 'command', 'shell', 'script']
-    cmd_str = remove_words(query, words_to_remove).strip()
+    cmd_str = extract_shell_command(query)
 
     if not cmd_str:
         speak("Please specify the command to execute.")
@@ -634,8 +879,13 @@ def executeTerminalCommand(query):
         if not output:
             output = "Command executed with no output."
         print(f"COMMAND OUTPUT:\n{output}")
-        eel.DisplayMessage(output[:250])
-        speak("Command completed successfully.")
+        from engine.command import ui_call
+        ui_call("DisplayMessage", output[:1500])
+        if res.returncode == 0:
+            speak("Command completed successfully.")
+        else:
+            speak(f"Command finished with exit code {res.returncode}.")
+        return output
     except Exception as e:
         speak(f"Command execution error: {e}")
 
@@ -681,7 +931,7 @@ def openChromeBrowser(query=""):
         if platform.system() == 'Windows':
             os.system(f'start chrome "{url}"')
         elif platform.system() == 'Darwin':
-            subprocess.call(['open', '-a', 'Google Chrome', url])
+            open_native(url, app='Google Chrome')
         else:
             webbrowser.open(url)
     else:
@@ -689,7 +939,7 @@ def openChromeBrowser(query=""):
         if platform.system() == 'Windows':
             os.system('start chrome')
         elif platform.system() == 'Darwin':
-            subprocess.call(['open', '-a', 'Google Chrome'])
+            open_native(app='Google Chrome')
         else:
             webbrowser.open("https://www.google.com")
 

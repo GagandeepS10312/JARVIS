@@ -8,20 +8,16 @@
 
     <link rel="shortcut icon" href="assests/images/jarvis.ico" type="image/x-icon">
 
-    <!-- Bootsrap -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
-        integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-    <!-- Bootsrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- Bootstrap (Vendored Local) -->
+    <link href="assests/vendore/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons (Vendored Local) -->
+    <link rel="stylesheet" href="assests/vendore/bootstrap-icons.min.css">
 
-    <!-- Particle js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/modernizr/2.8.3/modernizr.min.js"
-        type="text/javascript"></script>
-
-    <!-- Texllate  -->
-    <link rel="stylesheet" href="assets/vendore/texllate/animate.css">
+    <!-- Texllate (Vendored Local) -->
+    <link rel="stylesheet" href="assests/vendore/animate.css">
 
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="extras.css">
 
 </head>
 
@@ -247,21 +243,40 @@
                                 </svg>
 
                             </div>
-                            <div id="FaceAuth" class="mb-4" hidden>
-                                <lottie-player src="https://assets2.lottiefiles.com/temp/lf20_XcJCfR.json"
-                                    background="transparent" speed="1" style="width: 300px; height: 300px;" loop
-                                    autoplay></lottie-player>
+                            <div id="FaceAuth" class="mb-4 text-center" hidden>
+                                <div class="face-auth-box mx-auto">
+                                    <img id="CameraPreview" alt="Face Scan Preview" hidden />
+                                    <div id="CameraPlaceholder" class="face-auth-placeholder">
+                                        <i class="bi bi-person-bounding-box text-info" style="font-size: 4rem;"></i>
+                                        <div class="text-info small mt-2">Initializing Camera...</div>
+                                    </div>
+                                </div>
+                                <div id="FaceAuthStatus" class="text-info small mt-2">Scanning face locally (Haar + LBPH + blink check)...</div>
+                                <div class="mt-2">
+                                    <button type="button" id="LockRegisterBtn" class="btn btn-outline-light btn-sm">
+                                        <i class="bi bi-person-plus"></i> Register new user
+                                    </button>
+                                </div>
+                                <div id="FaceAuthActions" class="mt-3 d-flex justify-content-center gap-2" hidden>
+                                    <button type="button" id="RetryFaceAuthBtn" class="btn btn-outline-info btn-sm">
+                                        <i class="bi bi-arrow-clockwise"></i> Retry Face Scan
+                                    </button>
+                                    <input type="password" id="UnlockPin" class="form-control form-control-sm bg-dark text-info border-info"
+                                        placeholder="PIN" style="max-width: 90px;" autocomplete="off" />
+                                    <button type="button" id="SkipFaceAuthBtn" class="btn btn-info btn-sm">
+                                        <i class="bi bi-unlock"></i> Unlock with PIN
+                                    </button>
+                                </div>
                             </div>
-                            <div id="FaceAuthSuccess" class="mb-4" hidden>
-                                <lottie-player src="https://assets1.lottiefiles.com/packages/lf20_lk80fpsm.json"
-                                    background="transparent" speed="1" style="width: 300px; height: 300px;" loop
-                                    autoplay></lottie-player>
+                            <div id="FaceAuthSuccess" class="mb-4 text-center" hidden>
+                                <div class="face-auth-status-icon text-success">
+                                    <i class="bi bi-shield-check" style="font-size: 5rem;"></i>
+                                </div>
                             </div>
-                            <div id="HelloGreet" class="mb-4" hidden>
-                                <lottie-player
-                                    src="https://lottie.host/f60d18d4-5199-412c-b687-e5e63ae38f75/CoqjMcJIx0.json"
-                                    background="transparent" speed="1" style="width: 300px; height: 300px;" loop
-                                    autoplay></lottie-player>
+                            <div id="HelloGreet" class="mb-4 text-center" hidden>
+                                <div class="face-auth-status-icon text-info">
+                                    <i class="bi bi-cpu" style="font-size: 5rem;"></i>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -297,8 +312,18 @@
 
                     <div class="col-md-12 mt-4 pt-4">
                         <div class="text-center">
+                            <div id="AttachmentBar" class="attachment-bar" hidden>
+                                <div class="attachment-chip">
+                                    <i id="AttachmentIcon" class="bi bi-file-earmark"></i>
+                                    <span id="AttachmentName" class="attachment-name"></span>
+                                    <span id="AttachmentStatus" class="attachment-status"></span>
+                                    <button type="button" id="AttachmentRemoveBtn" class="attachment-remove" title="Remove file"><i class="bi bi-x-lg"></i></button>
+                                </div>
+                                <div class="attachment-hint">Ask anything about this file, or press send for a summary.</div>
+                            </div>
                             <div id="TextInput" class="d-flex">
-
+                                <input type="file" id="FileInput" hidden>
+                                <button id="AttachBtn" class="glow-on-hover" title="Upload a file, image or video"><i class="bi bi-paperclip"></i></button>
                                 <input type="text" class="input-field" name="chatbox" id="chatbox"
                                     placeholder="type here ... ">
                                 <button id="SendBtn" class="glow-on-hover" hidden><i class="bi bi-send"></i></button>
@@ -306,6 +331,11 @@
                                 <button id="ChatBtn" class="glow-on-hover" data-bs-toggle="offcanvas"
                                     data-bs-target="#offcanvasScrolling" aria-controls="offcanvasScrolling"><i
                                         class="bi bi-chat-dots"></i></button>
+                                <button id="HistoryBtn" class="glow-on-hover" title="Session history: everything Jarvis said"
+                                    data-bs-toggle="offcanvas" data-bs-target="#HistoryPanel" aria-controls="HistoryPanel"><i
+                                        class="bi bi-clock-history"></i></button>
+                                <button id="RegisterUserBtn" class="glow-on-hover" title="Register a new user (face)"><i
+                                        class="bi bi-person-plus"></i></button>
                                 <button id="SettingsBtn" class="glow-on-hover"><i class="bi bi-gear"></i></button>
 
                             </div>
@@ -338,6 +368,23 @@
         </section>
     </div>
 
+    <div class="offcanvas offcanvas-end history-panel" data-bs-scroll="true" data-bs-backdrop="false" tabindex="-1"
+        id="HistoryPanel" aria-labelledby="HistoryPanelLabel">
+        <div class="offcanvas-header">
+            <h5 class="offcanvas-title text-white" id="HistoryPanelLabel"><i class="bi bi-clock-history"></i> Session history</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="history-tools">
+            <input type="search" id="HistorySearch" placeholder="Search this session...">
+            <button type="button" id="HistoryCopyBtn" title="Copy all"><i class="bi bi-clipboard"></i></button>
+            <button type="button" id="HistorySaveBtn" title="Save to Desktop/Jarvis_History"><i class="bi bi-download"></i></button>
+        </div>
+        <div id="HistoryStatus" class="history-status"></div>
+        <div id="HistoryList" class="offcanvas-body history-list">
+            <div class="history-empty">Nothing yet. Everything you say and everything Jarvis says will appear here.</div>
+        </div>
+    </div>
+
     <div class="offcanvas offcanvas-start chat-canvas" data-bs-scroll="true" data-bs-backdrop="false" tabindex="-1"
         id="offcanvasScrolling" aria-labelledby="offcanvasScrollingLabel">
         <div class="offcanvas-header">
@@ -351,6 +398,39 @@
     </div>
 
     <!-- Email Drafting Modal (In-App Window) -->
+    <div id="RegisterUserModal" class="email-modal-overlay" hidden>
+        <div class="email-modal-card register-card">
+            <div class="email-modal-header d-flex justify-content-between align-items-center mb-3">
+                <h5 class="m-0 text-info"><i class="bi bi-person-plus"></i> Register new user</h5>
+                <button type="button" class="btn-close btn-close-white" id="RegisterCloseBtn"></button>
+            </div>
+            <div class="register-body">
+                <div class="register-preview">
+                    <img id="RegisterPreview" alt="Camera preview" hidden />
+                    <div id="RegisterPlaceholder"><i class="bi bi-person-bounding-box"></i><div>The camera starts when you press Start</div></div>
+                </div>
+                <label for="RegisterName" class="form-label text-light small mt-3 mb-1">Name</label>
+                <input type="text" id="RegisterName" class="form-control bg-dark text-info border-info" maxlength="30"
+                    placeholder="e.g. Rashi" autocomplete="off" />
+                <div id="RegisterPinRow" hidden>
+                    <label for="RegisterPin" class="form-label text-light small mt-2 mb-1">Unlock PIN (needed on the lock screen)</label>
+                    <input type="password" id="RegisterPin" class="form-control bg-dark text-info border-info" maxlength="12"
+                        placeholder="PIN" autocomplete="off" />
+                </div>
+                <div class="progress mt-3" style="height: 8px; background:#0b1622;">
+                    <div id="RegisterProgress" class="progress-bar bg-info" style="width: 0%"></div>
+                </div>
+                <div id="RegisterStatus" class="small text-info mt-2">Sit facing the camera in good light. Capture takes about 15 seconds.</div>
+                <div id="RegisterNotice" class="small text-warning mt-1"></div>
+                <div class="small text-secondary mt-3">Registered users: <span id="RegisterUserList">...</span></div>
+            </div>
+            <div class="email-modal-footer d-flex justify-content-end gap-2 mt-3">
+                <button class="btn btn-secondary" id="RegisterCancelBtn">Cancel</button>
+                <button class="btn btn-info" id="RegisterStartBtn"><i class="bi bi-camera-video"></i> Start</button>
+            </div>
+        </div>
+    </div>
+
     <div id="EmailDraftingModal" class="email-modal-overlay" hidden>
         <div class="email-modal-card">
             <div class="email-modal-header d-flex justify-content-between align-items-center mb-3">
@@ -393,33 +473,144 @@
         </div>
     </div>
 
-    <!--Jquery  -->
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+    <!-- Email Summary Briefing Modal (Gmail & Outlook) -->
+    <div id="EmailSummaryModal" class="email-modal-overlay" hidden>
+        <div class="email-modal-card" style="width: 780px; max-width: 95%;">
+            <div class="email-modal-header d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex align-items-center">
+                    <h5 class="text-info m-0"><i class="bi bi-envelope-paper-fill"></i> <span id="EmailSummaryTitle">Gmail & Outlook Email Summary</span></h5>
+                    <span class="badge bg-danger ms-2" id="BadgeGmail"><i class="bi bi-google"></i> Gmail</span>
+                    <span class="badge bg-primary ms-1" id="BadgeOutlook"><i class="bi bi-microsoft"></i> Outlook</span>
+                </div>
+                <button type="button" class="btn-close btn-close-white" id="EmailSummaryCloseBtn"></button>
+            </div>
+            <div class="email-modal-body">
+                <div class="summary-status-bar mb-3 p-2 rounded bg-dark border border-secondary d-flex justify-content-between align-items-center">
+                    <span class="text-light small"><i class="bi bi-shield-check text-success"></i> Scanned Live from Safari Tabs</span>
+                    <span class="text-info small" id="EmailSummaryTimestamp">Just now</span>
+                </div>
+                <div id="EmailSummaryContent" class="email-summary-box p-3 rounded bg-dark border border-secondary" style="max-height: 52vh; overflow-y: auto; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #f1f5f9; font-size: 0.95rem;">
+                    <!-- Email summary content injected here -->
+                </div>
+            </div>
+            <div class="email-modal-footer d-flex justify-content-between align-items-center mt-3 pt-2 border-top border-secondary">
+                <button class="btn btn-outline-info" id="EmailSummaryDraftBtn"><i class="bi bi-pencil-square"></i> Draft Reply</button>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-secondary text-light" id="EmailSummaryCopyBtn"><i class="bi bi-clipboard"></i> Copy Summary</button>
+                    <button class="btn btn-info" id="EmailSummaryDismissBtn"><i class="bi bi-check2"></i> Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    <!-- Bootstrap -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM"
-        crossorigin="anonymous"></script>
+    <!-- WhatsApp Summary Briefing Modal -->
+    <div id="WhatsAppSummaryModal" class="email-modal-overlay" hidden>
+        <div class="whatsapp-modal-card">
+            <div class="email-modal-header d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex align-items-center">
+                    <h5 class="text-success m-0"><i class="bi bi-whatsapp"></i> <span id="WhatsAppSummaryTitle">WhatsApp Briefing & Chats</span></h5>
+                    <span class="badge bg-success ms-2"><i class="bi bi-chat-dots-fill"></i> Live WhatsApp</span>
+                </div>
+                <button type="button" class="btn-close btn-close-white" id="WhatsAppSummaryCloseBtn"></button>
+            </div>
+            <div class="email-modal-body">
+                <div class="summary-status-bar mb-3 p-2 rounded bg-dark border border-secondary d-flex justify-content-between align-items-center">
+                    <span class="text-light small"><i class="bi bi-shield-check text-success"></i> WhatsApp Active Integration</span>
+                    <span class="text-success small" id="WhatsAppSummaryTimestamp">Just now</span>
+                </div>
+                <div id="WhatsAppSummaryContent" class="email-summary-box p-3 rounded bg-dark border border-secondary" style="max-height: 52vh; overflow-y: auto; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #f1f5f9; font-size: 0.95rem;">
+                    <!-- WhatsApp summary content injected here -->
+                </div>
+            </div>
+            <div class="email-modal-footer d-flex justify-content-between align-items-center mt-3 pt-2 border-top border-secondary">
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-success" id="WhatsAppSummaryReplyBtn"><i class="bi bi-reply-fill"></i> Quick Reply</button>
+                    <button class="btn btn-outline-light" id="WhatsAppSummaryOpenBtn"><i class="bi bi-box-arrow-up-right"></i> Open App</button>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-secondary text-light" id="WhatsAppSummaryCopyBtn"><i class="bi bi-clipboard"></i> Copy Summary</button>
+                    <button class="btn btn-success" id="WhatsAppSummaryDismissBtn"><i class="bi bi-check2"></i> Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-    <!-- Particle js -->
-    <script src='https://cdnjs.cloudflare.com/ajax/libs/jquery/2.1.3/jquery.min.js'></script>
-    <script src='https://ajax.googleapis.com/ajax/libs/jqueryui/1.11.2/jquery-ui.min.js'></script>
-    <script src="script.js"></script>
+    <!-- WhatsApp Quick Message Modal -->
+    <div id="WhatsAppDraftingModal" class="email-modal-overlay" hidden>
+        <div class="whatsapp-modal-card" style="width: 620px;">
+            <div class="email-modal-header d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-success m-0"><i class="bi bi-whatsapp"></i> Quick WhatsApp Message</h5>
+                <button type="button" class="btn-close btn-close-white" id="WhatsAppDraftCloseBtn"></button>
+            </div>
+            <div class="email-modal-body">
+                <div class="mb-3">
+                    <label for="WhatsAppModalTo" class="form-label text-light">Recipient (Contact Name or Phone)</label>
+                    <input type="text" class="form-control" id="WhatsAppModalTo" placeholder="e.g. Ayush, Mom, or +91 9876543210">
+                </div>
+                <div class="mb-3">
+                    <label for="WhatsAppModalBody" class="form-label text-light">Message</label>
+                    <textarea class="form-control" id="WhatsAppModalBody" rows="6" placeholder="Type your WhatsApp message..."></textarea>
+                </div>
+                <div class="mb-3 refine-box-container">
+                    <label for="WhatsAppModalRefine" class="form-label text-success">Refine Message with AI</label>
+                    <div class="d-flex">
+                        <input type="text" class="form-control me-2" id="WhatsAppModalRefine" placeholder="e.g. make it friendly, shorter, or professional">
+                        <button class="btn btn-outline-success" id="WhatsAppModalRefineBtn"><i class="bi bi-arrow-repeat"></i> Refine</button>
+                    </div>
+                </div>
+            </div>
+            <div class="email-modal-footer d-flex justify-content-end gap-2 mt-3">
+                <button class="btn btn-secondary" id="WhatsAppModalCancelBtn">Discard</button>
+                <button class="btn btn-outline-success" id="WhatsAppModalCopyBtn"><i class="bi bi-clipboard"></i> Copy</button>
+                <button class="btn btn-success" id="WhatsAppModalSendBtn"><i class="bi bi-send-fill"></i> Send Message</button>
+            </div>
+        </div>
+    </div>
 
-    <!-- Siri wave -->
-    <script src="https://unpkg.com/siriwave/dist/siriwave.umd.min.js"></script>
 
-    <!-- Texllate js -->
-    <script src="assets/vendore/texllate/jquery.fittext.js"></script>
-    <script src="assets/vendore/texllate/jquery.lettering.js"></script>
-    <script src="http://jschr.github.io/textillate/jquery.textillate.js"></script>
+    <!-- Drag & drop overlay for file uploads -->
+    <div id="DropOverlay" class="drop-overlay" hidden>
+        <div class="drop-overlay-inner"><i class="bi bi-cloud-arrow-up"></i><div>Drop a file for J.A.R.V.I.S. to read</div></div>
+    </div>
 
-    <!-- lottie files -->
-    <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+    <!-- Startup Mail Brief pop-up (Gmail + Outlook, last 12 hours) -->
+    <div id="MailBriefPopup" class="mail-brief-popup" hidden>
+        <div class="mail-brief-header">
+            <div class="mail-brief-title"><i class="bi bi-envelope-paper"></i> Mail brief <span id="MailBriefWindow" class="mail-brief-window">last 12h</span></div>
+            <div class="mail-brief-actions">
+                <button type="button" id="MailBriefRefreshBtn" title="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
+                <button type="button" id="MailBriefMinBtn" title="Minimize"><i class="bi bi-dash-lg"></i></button>
+                <button type="button" id="MailBriefCloseBtn" title="Close"><i class="bi bi-x-lg"></i></button>
+            </div>
+        </div>
+        <div id="MailBriefBody" class="mail-brief-body"></div>
+        <div id="MailBriefFooter" class="mail-brief-footer" hidden>
+            <span id="MailBriefTime" class="mail-brief-time"></span>
+            <button type="button" id="MailBriefFullBtn" class="btn btn-sm btn-outline-info">View full brief</button>
+        </div>
+    </div>
+    <button type="button" id="MailBriefPill" class="mail-brief-pill" hidden><i class="bi bi-envelope"></i> <span id="MailBriefPillText">Mail brief</span></button>
 
-    <script src="main.js"></script>
-    <script src="controller.js"></script>
+    <!-- jQuery (Vendored Local) -->
+    <script src="assests/vendore/jquery.min.js"></script>
+
+    <!-- Bootstrap (Vendored Local) -->
+    <script src="assests/vendore/bootstrap.bundle.min.js"></script>
+
+    <!-- Siri wave (Vendored Local) -->
+    <script src="assests/vendore/siriwave.umd.min.js"></script>
+
+    <!-- Texllate js (Vendored Local) -->
+    <script src="assests/vendore/jquery.fittext.js"></script>
+    <script src="assests/vendore/jquery.lettering.js"></script>
+    <script src="assests/vendore/jquery.textillate.js"></script>
+
+    <!-- Eel bridge must load before the app scripts below -->
     <script src="/eel.js"></script>
+    <script src="script.js"></script>
+    <script src="controller.js"></script>
+    <script src="jarvis_extras.js"></script>
+    <script src="main.js"></script>
 
 
 </body>
